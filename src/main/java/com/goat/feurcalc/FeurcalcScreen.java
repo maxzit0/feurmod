@@ -816,27 +816,24 @@ public final class FeurcalcScreen extends Screen {
     }
 
     /**
-     * Colonne du milieu, de haut en bas : Feurcalc et l'état, Météo, Champ, Effets (interrupteurs), puis les actions.
-     * Chaque choix est une ligne pleine largeur, en un clic.
+     * Colonne du milieu, de haut en bas : Feurcalc et l'état, puis trois cartes (Météo, Champ, Effets), puis les actions.
+     * Chaque choix est une ligne pleine largeur, en un clic ; l'espace libre est réparti entre les cartes.
      */
     private void drawMiddle(GuiGraphics g, int mx, int my) {
         FieldState f = state.field;
         int x = midX;
         int w = MID_W;
-        Theme.panel(g, x, panelY, w, panelH, 4, Theme.PANEL, Theme.PANEL_BORDER);
-        Theme.rect(g, x + 1, panelY + 1, w - 2, bandH, 3, Theme.HEADER);
+        int border = Theme.mix(Theme.PANEL_BORDER, C_TITLE, 0.30F);
+        Theme.panel(g, x, panelY, w, panelH, 4, Theme.PANEL, border);
+        Theme.rect(g, x + 1, panelY + 1, w - 2, bandH, 3, Theme.mix(Theme.HEADER, C_TITLE, 0.10F));
+        g.fill(x + 4, panelY + 1, x + w - 4, panelY + 2, Theme.withAlpha(C_TITLE, 0xC0));
         int cx = x + w / 2;
 
-        // Lignes : hauteur selon la place (5 météos + 5 champs + 4 effets + 4 actions + titres)
-        boolean primal = !f.weather.isEmpty() && java.util.Arrays.asList(WEATHER_PICKS).indexOf(f.weather) < 0;
-        int items = 5 + 5 + 4 + (primal ? 1 : 0);
-        int fixed = bandH + 3 * 11 + 4 * 15 + 3 * 4 + 8;
-        int ih = Mth.clamp((panelH - fixed) / items, 9, 13);
-
         // En-tête : Feurcalc + état
-        textCenter("Feurcalc", cx, panelY + (bandH - 8) / 2 - (state.inBattle ? 4 : 0), C_TITLE);
         CalcEngine.Status es = CalcEngine.status();
-        if (state.inBattle || es != CalcEngine.Status.READY) {
+        boolean showStatus = state.inBattle || es != CalcEngine.Status.READY;
+        textCenter("Feurcalc", cx, panelY + (bandH - 8) / 2 - (showStatus ? 4 : 0), C_TITLE);
+        if (showStatus) {
             String st = es == CalcEngine.Status.FAILED ? Names.tr("feurcalc.engine.failed")
                     : es != CalcEngine.Status.READY ? Names.tr("feurcalc.engine.loading") : Names.tr("feurcalc.engine.battle");
             int stColor = es == CalcEngine.Status.FAILED ? 0xFFFF6A5A : es == CalcEngine.Status.READY ? 0xFF7FE08A : C_DIM;
@@ -851,11 +848,26 @@ public final class FeurcalcScreen extends Screen {
             });
         }
 
-        int y = panelY + bandH + 4;
+        boolean primal = !f.weather.isEmpty() && java.util.Arrays.asList(WEATHER_PICKS).indexOf(f.weather) < 0;
+        int weatherRows = WEATHER_PICKS.length + (primal ? 1 : 0);
+        int rows = weatherRows + Names.TERRAINS.length + 4;
         int ix = x + 4;
         int iw = w - 8;
+        int bh = 13;
+        int actionsH = 3 * bh + 2 * 3;
+        int top = panelY + bandH + 5;
+        int bottom = panelY + panelH - 5 - actionsH;
+        // Hauteur d'une ligne, puis l'espace qui reste réparti entre les cartes et les actions
+        int titles = 3 * 10;
+        int ih = Mth.clamp((bottom - top - titles - 3 * 4 - 8) / rows, 9, 14);
+        int free = Math.max(0, bottom - top - titles - rows * ih - 3 * 4);
+        int gap = Math.min(10, free / 3);
+        int y = top;
 
         y = midTitle(g, Names.tr("feurcalc.bar.weather"), ix, y, iw);
+        int cardY = y;
+        Theme.rect(g, ix, cardY, iw, weatherRows * ih + 4, 3, 0xFF141A22);
+        y += 2;
         for (int i = 0; i < WEATHER_PICKS.length; i++) {
             String v = WEATHER_PICKS[i];
             midOption(g, ix, y, iw, ih, Names.weatherName(v), WEATHER_COLORS[i], v.equals(f.weather), i == 0, mx, my,
@@ -867,16 +879,26 @@ public final class FeurcalcScreen extends Screen {
                     List.of(tr("feurcalc.tip.weather")));
             y += ih;
         }
-        y += 4;
+        Theme.outline(g, ix, cardY, iw, weatherRows * ih + 4, 3, 0xFF252D38);
+        y += 2 + gap;
+
         y = midTitle(g, Names.tr("feurcalc.bar.terrain"), ix, y, iw);
+        cardY = y;
+        Theme.rect(g, ix, cardY, iw, Names.TERRAINS.length * ih + 4, 3, 0xFF141A22);
+        y += 2;
         for (int i = 0; i < Names.TERRAINS.length; i++) {
             String v = Names.TERRAINS[i];
             midOption(g, ix, y, iw, ih, Names.terrainName(v), TERRAIN_COLORS[i], v.equals(f.terrain), i == 0, mx, my,
                     () -> f.terrain = v, List.of(tr("feurcalc.tip.terrain")));
             y += ih;
         }
-        y += 4;
+        Theme.outline(g, ix, cardY, iw, Names.TERRAINS.length * ih + 4, 3, 0xFF252D38);
+        y += 2 + gap;
+
         y = midTitle(g, Names.tr("feurcalc.bar.effects"), ix, y, iw);
+        cardY = y;
+        Theme.rect(g, ix, cardY, iw, 4 * ih + 4, 3, 0xFF141A22);
+        y += 2;
         midSwitch(g, ix, y, iw, ih, Names.tr("feurcalc.field.gravity"), f.gravity, mx, my, () -> f.gravity = !f.gravity,
                 List.of(tr("feurcalc.tip.gravity")));
         y += ih;
@@ -888,68 +910,110 @@ public final class FeurcalcScreen extends Screen {
         y += ih;
         midSwitch(g, ix, y, iw, ih, Names.tr("feurcalc.field.doubles"), f.doubles, mx, my, () -> f.doubles = !f.doubles,
                 List.of(tr("feurcalc.tip.doubles"), tr("feurcalc.tip.doubles2")));
+        Theme.outline(g, ix, cardY, iw, 4 * ih + 4, 3, 0xFF252D38);
 
-        // Actions en bas de la colonne
-        int bh = 13;
-        int by = panelY + panelH - 4 - 4 * bh - 3 * 3;
-        actionButton(g, ix, by, iw, bh, Names.tr("feurcalc.team.button"), C_TITLE, 0xFF6B5A22, mx, my, () -> {
+        // Actions en bas : Équipe et Export pleine largeur, puis ⇄ et ? côte à côte
+        int by = panelY + panelH - 5 - actionsH;
+        g.fill(ix + 6, by - 4, ix + iw - 6, by - 3, 0xFF252D38);
+        filledButton(g, ix, by, iw, bh, Names.tr("feurcalc.team.button"), mx, my, () -> {
             teamOpen = true;
             teamHovered = -1;
             TeamMatchups.want();
         }, List.of(tr("feurcalc.tip.team"), tr("feurcalc.tip.team2")));
         by += bh + 3;
-        actionButton(g, ix, by, iw, bh, Names.tr("feurcalc.export.button"), C_TITLE, 0xFF6B5A22, mx, my, TeamExport::copyParty,
+        filledButton(g, ix, by, iw, bh, Names.tr("feurcalc.export.button"), mx, my, TeamExport::copyParty,
                 List.of(tr("feurcalc.tip.export"), tr("feurcalc.tip.export2")));
         by += bh + 3;
-        actionButton(g, ix, by, iw, bh, "⇄ " + Names.tr("feurcalc.swap.short"), C_TEXT, 0xFF343F4D, mx, my, state::swapSides,
-                List.of(tr("feurcalc.tip.swap")));
-        by += bh + 3;
-        actionButton(g, ix, by, iw, bh, "? " + Names.tr("feurcalc.help.short"), C_TEXT, 0xFF343F4D, mx, my, null, List.of(
+        int helpW = 16;
+        actionButton(g, ix, by, iw - helpW - 3, bh, "⇄ " + Names.tr("feurcalc.swap.short"), C_TEXT, 0xFF343F4D, mx, my,
+                state::swapSides, List.of(tr("feurcalc.tip.swap")));
+        actionButton(g, ix + iw - helpW, by, helpW, bh, "?", C_TITLE, 0xFF343F4D, mx, my, null, List.of(
                 tr("feurcalc.help.1"), tr("feurcalc.help.2"), tr("feurcalc.help.3"), tr("feurcalc.help.4"), tr("feurcalc.help.5"),
                 tr("feurcalc.help.6"), tr("feurcalc.help.7"), tr("feurcalc.help.8")));
     }
 
-    /** Petit titre de section de la colonne du milieu ("MÉTÉO") avec un trait. Renvoie le y suivant. */
+    /** Titre de carte : petit, en majuscules, avec un point doré. Renvoie le y suivant. */
     private int midTitle(GuiGraphics g, String title, int x, int y, int w) {
         String t = title.toUpperCase(java.util.Locale.ROOT);
-        text(t, x + 1, y, C_DIM);
-        int tw = font.width(t) + 4;
-        g.fill(x + tw, y + 4, x + w, y + 5, 0xFF2B3440);
-        return y + 11;
+        g.fill(x + 1, y + 2, x + 3, y + 6, Theme.withAlpha(C_TITLE, 0xC0));
+        int tw = font.width(t);
+        textOps.add(gg -> {
+            gg.pose().pushPose();
+            gg.pose().translate(x + 6, y + 1, 0);
+            gg.pose().scale(0.75F, 0.75F, 1);
+            gg.drawString(font, t, 0, 0, Theme.LABEL, false);
+            gg.pose().popPose();
+        });
+        g.fill(x + 8 + (int) (tw * 0.75F), y + 4, x + w, y + 5, 0xFF1E252F);
+        return y + 10;
     }
 
-    /** Une valeur de météo / champ : pleine largeur ; celle en cours teintée de sa couleur avec une barre à gauche. */
+    /** Une valeur de météo / champ : pastille de couleur + nom ; celle en cours teintée avec une coche. */
     private void midOption(GuiGraphics g, int x, int y, int w, int h, String label, int color, boolean on, boolean none,
                            int mx, int my, @Nullable Runnable pick, List<Component> tip) {
-        boolean hovered = hover(mx, my, x, y, w, h);
+        boolean hovered = hover(mx, my, x + 2, y, w - 4, h);
+        int rx = x + 2;
+        int rw = w - 4;
         if (on) {
-            Theme.rect(g, x, y, w, h - 1, 2, none ? 0xFF2B3440 : Theme.withAlpha(color, 0x48));
-            g.fill(x, y + 1, x + 2, y + h - 2, none ? 0xFF8A949E : color);
+            Theme.rect(g, rx, y, rw, h, 2, none ? 0xFF262E39 : Theme.withAlpha(color, 0x40));
+            Theme.outline(g, rx, y, rw, h, 2, none ? 0xFF343F4D : Theme.withAlpha(color, 0xA0));
         } else if (hovered && pick != null) {
-            Theme.rect(g, x, y, w, h - 1, 2, C_HOVER);
+            Theme.rect(g, rx, y, rw, h, 2, 0xFF1E2630);
         }
-        text(Ui.ellipsize(font, label, w - 8), x + 5, textY(y, h - 1), on ? 0xFFFFFFFF : none ? C_DIM : color);
+        int dy = y + (h - 4) / 2;
+        if (none) {
+            Theme.outline(g, rx + 4, dy, 4, 4, 1, on ? 0xFFC8D0D8 : 0xFF5A6572);
+        } else {
+            Theme.rect(g, rx + 4, dy, 4, 4, 1, on ? color : Theme.withAlpha(color, 0x90));
+        }
+        int textColor = on ? 0xFFFFFFFF : none ? Theme.TEXT_2 : Theme.mix(color, 0xFFFFFFFF, 0.15F);
+        text(Ui.ellipsize(font, label, rw - 22), rx + 12, textY(y, h), textColor);
+        if (on && !none) {
+            text("✔", rx + rw - 9, textY(y, h), color);
+        }
         if (pick != null) {
-            hits.add(new Hit(x, y, w, h, pick, null));
+            hits.add(new Hit(rx, y, rw, h, pick, null));
         }
         if (hovered) {
             tooltip = tip;
         }
     }
 
-    /** Un effet (Gravité, Distorsion...) : nom à gauche, interrupteur à droite. */
+    /** Un effet (Gravité, Distorsion...) : nom à gauche, interrupteur arrondi à droite (violet quand activé). */
     private void midSwitch(GuiGraphics g, int x, int y, int w, int h, String label, boolean on, int mx, int my,
                            Runnable flip, List<Component> tip) {
-        boolean hovered = hover(mx, my, x, y, w, h);
-        if (hovered) {
-            Theme.rect(g, x, y, w, h - 1, 2, C_HOVER);
+        int rx = x + 2;
+        int rw = w - 4;
+        boolean hovered = hover(mx, my, rx, y, rw, h);
+        if (on) {
+            Theme.rect(g, rx, y, rw, h, 2, 0x332C2560);
+        } else if (hovered) {
+            Theme.rect(g, rx, y, rw, h, 2, 0xFF1E2630);
         }
-        text(Ui.ellipsize(font, label, w - 22), x + 5, textY(y, h - 1), on ? 0xFFFFFFFF : C_TEXT);
-        int sx = x + w - 16;
-        int sy = y + (h - 1 - 7) / 2;
-        Theme.rect(g, sx, sy, 13, 7, 3, on ? 0xFF5B4BD6 : 0xFF2B3440);
-        g.fill(on ? sx + 7 : sx + 1, sy + 1, on ? sx + 12 : sx + 6, sy + 6, on ? 0xFFFFFFFF : 0xFF8A949E);
-        hits.add(new Hit(x, y, w, h, flip, null));
+        text(Ui.ellipsize(font, label, rw - 24), rx + 4, textY(y, h), on ? 0xFFFFFFFF : Theme.TEXT_2);
+        int tw = 15;
+        int th = 8;
+        int sx = rx + rw - tw - 3;
+        int sy = y + (h - th) / 2;
+        Theme.rect(g, sx, sy, tw, th, 4, on ? 0xFF6A5AE0 : 0xFF2A323D);
+        Theme.outline(g, sx, sy, tw, th, 4, on ? 0xFF9C90FF : 0xFF3A4452);
+        int kx = on ? sx + tw - 7 : sx + 1;
+        Theme.rect(g, kx, sy + 1, 6, th - 2, 3, on ? 0xFFFFFFFF : 0xFF7A8592);
+        hits.add(new Hit(rx, y, rw, h, flip, null));
+        if (hovered) {
+            tooltip = tip;
+        }
+    }
+
+    /** Bouton plein (Équipe, Export) : fond doré sombre, texte doré, s'éclaire au survol. */
+    private void filledButton(GuiGraphics g, int x, int y, int w, int h, String label, int mx, int my, Runnable click,
+                              List<Component> tip) {
+        boolean hovered = hover(mx, my, x, y, w, h);
+        Theme.rect(g, x, y, w, h, 3, hovered ? 0xFF3A3115 : 0xFF2A2412);
+        Theme.outline(g, x, y, w, h, 3, hovered ? 0xFFB09030 : 0xFF6B5A22);
+        g.fill(x + 3, y + 1, x + w - 3, y + 2, 0x18FFFFFF);
+        textCenter(label, x + w / 2, textY(y, h), C_TITLE);
+        hits.add(new Hit(x, y, w, h, click, null));
         if (hovered) {
             tooltip = tip;
         }
