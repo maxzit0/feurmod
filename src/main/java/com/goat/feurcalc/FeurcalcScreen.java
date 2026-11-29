@@ -760,9 +760,9 @@ public final class FeurcalcScreen extends Screen {
         String weatherWord = Names.tr("feurcalc.bar.weather");
         String terrainWord = Names.tr("feurcalc.bar.terrain");
         String[] switchLabels = {Names.tr("feurcalc.field.gravity"), Names.tr("feurcalc.field.trickroom"),
-                Names.tr("feurcalc.field.crit"), Names.tr("feurcalc.field.doubles")};
+                Names.tr("feurcalc.field.doubles")};
         String[] switchShort = {Names.tr("feurcalc.field.gravity.short"), Names.tr("feurcalc.field.trickroom.short"),
-                Names.tr("feurcalc.field.crit.short"), Names.tr("feurcalc.field.doubles.short")};
+                Names.tr("feurcalc.field.doubles.short")};
 
         int weatherSegW = font.width(weatherWord) + 4 + segmentsWidth(weatherLabels) + (primal ? font.width(primalLabel) + 8 : 0);
         int terrainSegW = font.width(terrainWord) + 4 + segmentsWidth(terrainLabels);
@@ -810,8 +810,7 @@ public final class FeurcalcScreen extends Screen {
         int tx = right - 5 - switchesW;
         tx = toggleSwitch(g, tx, ry, h, switches[0], f.gravity, mx, my, () -> f.gravity = !f.gravity, List.of(tr("feurcalc.tip.gravity")));
         tx = toggleSwitch(g, tx, ry, h, switches[1], f.trickRoom, mx, my, () -> f.trickRoom = !f.trickRoom, List.of(tr("feurcalc.tip.trickroom")));
-        tx = toggleSwitch(g, tx, ry, h, switches[2], f.crit, mx, my, () -> f.crit = !f.crit, List.of(tr("feurcalc.tip.crit")));
-        toggleSwitch(g, tx, ry, h, switches[3], f.doubles, mx, my, () -> f.doubles = !f.doubles,
+        toggleSwitch(g, tx, ry, h, switches[2], f.doubles, mx, my, () -> f.doubles = !f.doubles,
                 List.of(tr("feurcalc.tip.doubles"), tr("feurcalc.tip.doubles2")));
     }
 
@@ -850,7 +849,7 @@ public final class FeurcalcScreen extends Screen {
 
         boolean primal = !f.weather.isEmpty() && java.util.Arrays.asList(WEATHER_PICKS).indexOf(f.weather) < 0;
         int weatherRows = WEATHER_PICKS.length + (primal ? 1 : 0);
-        int rows = weatherRows + Names.TERRAINS.length + 4;
+        int rows = weatherRows + Names.TERRAINS.length + 3;
         int ix = x + 4;
         int iw = w - 8;
         int bh = 13;
@@ -897,7 +896,7 @@ public final class FeurcalcScreen extends Screen {
 
         y = midTitle(g, Names.tr("feurcalc.bar.effects"), ix, y, iw);
         cardY = y;
-        Theme.rect(g, ix, cardY, iw, 4 * ih + 4, 3, 0xFF141A22);
+        Theme.rect(g, ix, cardY, iw, 3 * ih + 4, 3, 0xFF141A22);
         y += 2;
         midSwitch(g, ix, y, iw, ih, Names.tr("feurcalc.field.gravity"), f.gravity, mx, my, () -> f.gravity = !f.gravity,
                 List.of(tr("feurcalc.tip.gravity")));
@@ -905,12 +904,9 @@ public final class FeurcalcScreen extends Screen {
         midSwitch(g, ix, y, iw, ih, Names.tr("feurcalc.field.trickroom"), f.trickRoom, mx, my, () -> f.trickRoom = !f.trickRoom,
                 List.of(tr("feurcalc.tip.trickroom")));
         y += ih;
-        midSwitch(g, ix, y, iw, ih, Names.tr("feurcalc.field.crit.short2"), f.crit, mx, my, () -> f.crit = !f.crit,
-                List.of(tr("feurcalc.tip.crit")));
-        y += ih;
         midSwitch(g, ix, y, iw, ih, Names.tr("feurcalc.field.doubles"), f.doubles, mx, my, () -> f.doubles = !f.doubles,
                 List.of(tr("feurcalc.tip.doubles"), tr("feurcalc.tip.doubles2")));
-        Theme.outline(g, ix, cardY, iw, 4 * ih + 4, 3, 0xFF252D38);
+        Theme.outline(g, ix, cardY, iw, 3 * ih + 4, 3, 0xFF252D38);
 
         // Actions en bas : Équipe et Export pleine largeur, puis ⇄ et ? côte à côte
         int by = panelY + panelH - 5 - actionsH;
@@ -1552,13 +1548,17 @@ public final class FeurcalcScreen extends Screen {
         int barX = dmgRight - barW;
         int hy = textY(y, chipH) + (rowH - chipH) / 2;
         MonState target = mon(1 - s);
-        String vs = Names.tr("feurcalc.moves.vs", target.isEmpty() ? "?" : shortName(target));
         // Bouton Z (capacités Z, comme Showdex), juste avant la colonne des dégâts
         int zW = 18;
         int zX = barX - 8 - zW;
         chip(g, zX, y + (rowH - chipH) / 2, zW, chipH, "Z", m.z ? 0xFF7FD3FF : C_DIM, m.z, true, mx, my,
                 () -> m.z = !m.z, () -> m.z = false, List.of(tr("feurcalc.tip.z")));
-        text(Ui.ellipsize(font, vs, zX - 6 - l.x), l.x, hy, C_LABEL);
+        // Bouton Coup critique (le même pour les deux côtés) à la place du titre "Attaques → ..."
+        FieldState fc = state.field;
+        String critLabel = Names.tr("feurcalc.field.crit");
+        int critW = Math.min(zX - 6 - l.x, font.width(critLabel) + 12);
+        chip(g, l.x, y + (rowH - chipH) / 2, critW, chipH, critLabel, fc.crit ? 0xFFFFFFFF : C_DIM, fc.crit, true, mx, my,
+                () -> fc.crit = !fc.crit, null, List.of(tr("feurcalc.tip.crit")));
         textCenter(Names.tr("feurcalc.moves.damage"), barX + barW / 2, hy, C_LABEL);
         textCenter(Names.tr("feurcalc.moves.ko"), koRight - (koColW - 6) / 2, hy, C_LABEL);
 
