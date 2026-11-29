@@ -219,5 +219,8 @@
   "feurcalc.bar.weather": "Météo",
   "feurcalc.bar.terrain": "Champ",
   "feurcalc.swap.short": "Inverser",
-  "feurcalc.vs": "contre"
+  "feurcalc.vs": "contre",
+  "feurcalc.bar.effects": "Effets",
+  "feurcalc.field.crit.short2": "Critique",
+  "feurcalc.help.short": "Aide"
 }

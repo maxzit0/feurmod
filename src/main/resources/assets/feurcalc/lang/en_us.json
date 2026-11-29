@@ -219,5 +219,8 @@
   "feurcalc.bar.weather": "Weather",
   "feurcalc.bar.terrain": "Terrain",
   "feurcalc.swap.short": "Swap",
-  "feurcalc.vs": "vs"
+  "feurcalc.vs": "vs",
+  "feurcalc.bar.effects": "Effects",
+  "feurcalc.field.crit.short2": "Critical",
+  "feurcalc.help.short": "Help"
 }
