@@ -213,5 +213,7 @@
   "feurcalc.export.link": "Lien PokePaste copié",
   "feurcalc.export.title": "Équipe de %s",
   "key.feurcalc.hud": "Afficher / masquer le résumé des dégâts en combat",
-  "feurcalc.hud.them": "%s → %s (%s%%)"
+  "feurcalc.hud.them": "%s → %s (%s%%)",
+  "feurcalc.hud.hide": "Masquer [%s]",
+  "feurcalc.hud.show": "Afficher [%s]"
 }

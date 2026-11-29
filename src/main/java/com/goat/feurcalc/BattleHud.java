@@ -46,6 +46,11 @@ public final class BattleHud {
     public static void attach(Screen screen) {
         ScreenEvents.afterRender(screen).register((s, graphics, mouseX, mouseY, tickDelta) -> render(s, graphics, mouseX, mouseY));
         ScreenMouseEvents.allowMouseClick(screen).register((s, mouseX, mouseY, button) -> {
+            if (overToggle(s, mouseX, mouseY)) {
+                click();
+                setHudVisible(!hudVisible());
+                return false;
+            }
             if (!overButton(s, mouseX, mouseY)) {
                 return true;
             }
@@ -84,11 +89,31 @@ public final class BattleHud {
         return font.width(buttonLabel()) + 14;
     }
 
+    /** Le bouton à côté de Feurcalc : masque / affiche le résumé, avec sa touche. */
+    private static String toggleLabel() {
+        String key = FeurcalcClient.hudKey != null ? FeurcalcClient.hudKey.getTranslatedKeyMessage().getString() : "H";
+        return Names.tr(hudVisible() ? "feurcalc.hud.hide" : "feurcalc.hud.show", key);
+    }
+
+    private static int toggleW(Font font) {
+        return font.width(toggleLabel()) + 14;
+    }
+
+    /** Les deux boutons sont centrés ensemble : Feurcalc puis Masquer. */
+    private static int buttonX(Screen s, Font font) {
+        return (s.width - buttonW(font) - 4 - toggleW(font)) / 2;
+    }
+
     private static boolean overButton(Screen s, double mx, double my) {
         Font font = Minecraft.getInstance().font;
-        int w = buttonW(font);
-        int x = (s.width - w) / 2;
-        return mx >= x && mx < x + w && my >= 3 && my < 3 + BUTTON_H;
+        int x = buttonX(s, font);
+        return mx >= x && mx < x + buttonW(font) && my >= 3 && my < 3 + BUTTON_H;
+    }
+
+    private static boolean overToggle(Screen s, double mx, double my) {
+        Font font = Minecraft.getInstance().font;
+        int x = buttonX(s, font) + buttonW(font) + 4;
+        return mx >= x && mx < x + toggleW(font) && my >= 3 && my < 3 + BUTTON_H;
     }
 
     private static void render(Screen s, GuiGraphics g, int mouseX, int mouseY) {
@@ -102,12 +127,19 @@ public final class BattleHud {
 
         // Bouton
         int bw = buttonW(font);
-        int bx = (s.width - bw) / 2;
+        int bx = buttonX(s, font);
         boolean hover = overButton(s, mouseX, mouseY);
         Theme.rect(g, bx, 3, bw, BUTTON_H, 3, hover ? 0xF0283240 : 0xE0141A21);
         Theme.outline(g, bx, 3, bw, BUTTON_H, 2, hover ? Theme.ACCENT : Theme.withAlpha(Theme.ACCENT, 0x90));
         String label = buttonLabel();
         texts.add(gg -> gg.drawString(font, label, bx + 7, 6, Theme.GOLD, false));
+        int tw = toggleW(font);
+        int tx2 = bx + bw + 4;
+        boolean hoverToggle = overToggle(s, mouseX, mouseY);
+        Theme.rect(g, tx2, 3, tw, BUTTON_H, 3, hoverToggle ? 0xF0283240 : 0xE0141A21);
+        Theme.outline(g, tx2, 3, tw, BUTTON_H, 2, hoverToggle ? Theme.ACCENT : 0xFF29323E);
+        String toggleLabel = toggleLabel();
+        texts.add(gg -> gg.drawString(font, toggleLabel, tx2 + 7, 6, 0xFFC8D0D8, false));
 
         // Menu des switchs ouvert : "Qui envoyer ?" (toute ton équipe contre l'adversaire) à la place du résumé
         List<net.minecraft.network.chat.Component> teamTip = null;

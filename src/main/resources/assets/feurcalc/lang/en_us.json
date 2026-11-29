@@ -213,5 +213,7 @@
   "feurcalc.export.link": "PokePaste link copied",
   "feurcalc.export.title": "%s's team",
   "key.feurcalc.hud": "Show / hide the battle damage summary",
-  "feurcalc.hud.them": "%s → %s (%s%%)"
+  "feurcalc.hud.them": "%s → %s (%s%%)",
+  "feurcalc.hud.hide": "Hide [%s]",
+  "feurcalc.hud.show": "Show [%s]"
 }
