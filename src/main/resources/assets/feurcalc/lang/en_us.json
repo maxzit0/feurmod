@@ -215,5 +215,9 @@
   "key.feurcalc.hud": "Show / hide the battle damage summary",
   "feurcalc.hud.them": "%s → %s (%s%%)",
   "feurcalc.hud.hide": "Hide [%s]",
-  "feurcalc.hud.show": "Show [%s]"
+  "feurcalc.hud.show": "Show [%s]",
+  "feurcalc.bar.weather": "Weather",
+  "feurcalc.bar.terrain": "Terrain",
+  "feurcalc.swap.short": "Swap",
+  "feurcalc.vs": "vs"
 }

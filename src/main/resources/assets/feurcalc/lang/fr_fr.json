@@ -215,5 +215,9 @@
   "key.feurcalc.hud": "Afficher / masquer le résumé des dégâts en combat",
   "feurcalc.hud.them": "%s → %s (%s%%)",
   "feurcalc.hud.hide": "Masquer [%s]",
-  "feurcalc.hud.show": "Afficher [%s]"
+  "feurcalc.hud.show": "Afficher [%s]",
+  "feurcalc.bar.weather": "Météo",
+  "feurcalc.bar.terrain": "Champ",
+  "feurcalc.swap.short": "Inverser",
+  "feurcalc.vs": "contre"
 }

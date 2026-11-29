@@ -74,7 +74,8 @@ public final class FeurcalcScreen extends Screen {
     private int boostGap = 2;
 
     // Espacements (un peu plus serrés sur les petits écrans)
-    private static final int TOP_BAR_H = 14;
+    /** Barre du haut sur deux étages : en-tête (titre, état, actions) puis bande du terrain. */
+    private static final int TOP_BAR_H = 33;
     private int topGap = 7;
     /** Hauteur des pastilles dans une ligne de rowH (le reste fait l'espace entre deux lignes). */
     private int chipH = 13;
@@ -650,131 +651,228 @@ public final class FeurcalcScreen extends Screen {
     // ---------------------------------------------------------------------------------------
     // Barre du haut : terrain global
 
+    private static final String[] WEATHER_PICKS = {"", "Sun", "Rain", "Sand", "Snow"};
+    private static final int[] WEATHER_COLORS = {0xFFC8D0D8, 0xFFF2C14E, 0xFF6FB6FF, 0xFFD9B36A, 0xFFBFE7FF};
+    private static final int[] TERRAIN_COLORS = {0xFFC8D0D8, 0xFFFFE066, 0xFF7FE08A, 0xFFFF8AD8, 0xFFF4B6FF};
+
     private void drawTopBar(GuiGraphics g, int mx, int my) {
-        int y = topY;
-        int h = TOP_BAR_H;
         FieldState f = state.field;
+        int y = topY;
+        int right = x0 + contentW;
+        // Carte : en-tête en haut, bande du terrain en dessous
+        Theme.rect(g, x0, y, contentW, TOP_BAR_H, 3, 0xE80E1218);
+        Theme.rect(g, x0 + 1, y + 17, contentW - 2, TOP_BAR_H - 18, 2, 0xF0121820);
+        g.fill(x0 + 2, y + 16, right - 2, y + 17, 0xFF232B35);
+        Theme.outline(g, x0, y, contentW, TOP_BAR_H, 3, 0xFF2B3440);
 
-        // Libellés complets, ou courts si la barre ne tient pas dans la largeur (petits écrans)
-        String[] full = {
-                Names.tr("feurcalc.field.weather", Names.weatherName(f.weather)),
-                Names.tr("feurcalc.field.terrain", Names.terrainName(f.terrain)),
-                Names.tr("feurcalc.field.gravity"), Names.tr("feurcalc.field.crit"),
-                Names.tr("feurcalc.field.doubles"), Names.tr("feurcalc.team.button"),
-                Names.tr("feurcalc.field.trickroom")};
-        String[] small = {
-                Names.weatherName(f.weather), Names.terrainName(f.terrain),
-                Names.tr("feurcalc.field.gravity.short"), Names.tr("feurcalc.field.crit.short"),
-                Names.tr("feurcalc.field.doubles.short"), Names.tr("feurcalc.team.button"),
-                Names.tr("feurcalc.field.trickroom.short")};
-        int titleW = font.width("Feurcalc") + 10;
-        String exportLabel = Names.tr("feurcalc.export.button");
-        int exportW = font.width(exportLabel) + 10;
-        int fixedW = 4 + 16 + 14 + 2 + exportW + 5; // Export, ⇄ et ?
-        boolean compact = barWidth(full, 12, 5) + titleW + fixedW + 10 > contentW;
-        boolean showTitle = !compact || barWidth(small, 8, 3) + titleW + fixedW + 6 <= contentW;
-        String[] labels = compact ? small : full;
-        int gap = compact ? 3 : 5;
-        int padW = compact ? 8 : 12;
+        // ---- Étage 1 : Feurcalc · état · qui contre qui ........ actions
+        int h = 13;
+        int ry = y + 2;
+        int x = x0 + 5;
+        text("Feurcalc", x, textY(ry, h), C_TITLE);
+        x += font.width("Feurcalc") + 8;
 
-        int x = x0 + 2;
-        if (showTitle) {
-            text("Feurcalc", x, textY(y, h), C_TITLE);
-            x += titleW;
-        }
-
-        int w = font.width(labels[0]) + padW;
-        chip(g, x, y, w, h, labels[0], C_TEXT, !f.weather.isEmpty(), true, mx, my,
-                () -> f.weather = cycle(Names.WEATHERS, f.weather, 1), () -> f.weather = cycle(Names.WEATHERS, f.weather, -1),
-                List.of(tr("feurcalc.tip.weather"), tr("feurcalc.tip.cycle")));
-        x += w + gap;
-
-        w = font.width(labels[1]) + padW;
-        chip(g, x, y, w, h, labels[1], C_TEXT, !f.terrain.isEmpty(), true, mx, my,
-                () -> f.terrain = cycle(Names.TERRAINS, f.terrain, 1), () -> f.terrain = cycle(Names.TERRAINS, f.terrain, -1),
-                List.of(tr("feurcalc.tip.terrain"), tr("feurcalc.tip.cycle")));
-        x += w + gap;
-
-        w = font.width(labels[2]) + padW;
-        chip(g, x, y, w, h, labels[2], C_TEXT, f.gravity, true, mx, my, () -> f.gravity = !f.gravity, null,
-                List.of(tr("feurcalc.tip.gravity")));
-        x += w + gap;
-
-        w = font.width(labels[6]) + padW;
-        chip(g, x, y, w, h, labels[6], C_TEXT, f.trickRoom, true, mx, my, () -> f.trickRoom = !f.trickRoom, null,
-                List.of(tr("feurcalc.tip.trickroom")));
-        x += w + gap;
-
-        w = font.width(labels[3]) + padW;
-        chip(g, x, y, w, h, labels[3], C_TEXT, f.crit, true, mx, my, () -> f.crit = !f.crit, null,
-                List.of(tr("feurcalc.tip.crit")));
-        x += w + gap;
-
-        w = font.width(labels[4]) + padW;
-        chip(g, x, y, w, h, labels[4], C_TEXT, f.doubles, true, mx, my, () -> f.doubles = !f.doubles, null,
-                List.of(tr("feurcalc.tip.doubles"), tr("feurcalc.tip.doubles2")));
-        x += w + gap;
-
-        w = font.width(labels[5]) + padW;
-        chip(g, x, y, w, h, labels[5], C_TITLE, false, true, mx, my, () -> {
-            teamOpen = true;
-            teamHovered = -1;
-            TeamMatchups.want();
-        }, null, List.of(tr("feurcalc.tip.team"), tr("feurcalc.tip.team2")));
-        x += w + gap;
-
-        chip(g, x, y, exportW, h, exportLabel, C_TITLE, false, true, mx, my, TeamExport::copyParty, null,
-                List.of(tr("feurcalc.tip.export"), tr("feurcalc.tip.export2")));
-        x += exportW + gap;
-
-        x += 4; // un peu plus d'air avant ⇄ et ?
-        chip(g, x, y, 16, h, "⇄", C_TEXT, false, true, mx, my, state::swapSides, null, List.of(tr("feurcalc.tip.swap")));
-        x += 16 + gap;
-        chip(g, x, y, 14, h, "?", C_TITLE, false, true, mx, my, null, null, List.of(
-                tr("feurcalc.help.1"), tr("feurcalc.help.2"), tr("feurcalc.help.3"), tr("feurcalc.help.4"), tr("feurcalc.help.5"),
-                tr("feurcalc.help.6"), tr("feurcalc.help.7"), tr("feurcalc.help.8")));
-        x += 14 + gap;
-
-        // État du calculateur à droite
         String status;
-        int color = C_DIM;
-        List<Component> tip = null;
+        int statusColor = C_DIM;
+        List<Component> statusTip = null;
         switch (CalcEngine.status()) {
             case LOADING, NOT_STARTED -> status = Names.tr("feurcalc.engine.loading");
             case FAILED -> {
                 status = Names.tr("feurcalc.engine.failed");
-                color = 0xFFFF6A5A;
-                tip = List.of(Component.literal(CalcEngine.error()));
+                statusColor = 0xFFFF6A5A;
+                statusTip = List.of(Component.literal(CalcEngine.error()));
             }
             default -> {
                 if (state.lastError() != null) {
                     status = Names.tr("feurcalc.engine.error");
-                    color = 0xFFFF6A5A;
-                    tip = List.of(Component.literal(state.lastError()));
+                    statusColor = 0xFFFF6A5A;
+                    statusTip = List.of(Component.literal(state.lastError()));
                 } else if (state.isCalculating()) {
                     status = Names.tr("feurcalc.engine.calculating");
                 } else {
                     status = state.inBattle ? Names.tr("feurcalc.engine.battle") : "";
-                    color = 0xFF7FD08A;
+                    statusColor = 0xFF7FE08A;
                 }
             }
         }
-        int right = x0 + contentW;
-        int sw = font.width(status);
-        if (!status.isEmpty() && right - sw > x + 6) {
-            textRight(status, right - 2, textY(y, h), color);
-            if (tip != null) {
-                tipArea(mx, my, right - sw, y, sw, h, tip);
+
+        // Actions à droite (placées d'abord pour savoir la place qui reste au milieu)
+        String teamLabel = Names.tr("feurcalc.team.button");
+        String exportLabel = Names.tr("feurcalc.export.button");
+        String swapLabel = "⇄ " + Names.tr("feurcalc.swap.short");
+        int teamW = font.width(teamLabel) + 12;
+        int exportW = font.width(exportLabel) + 12;
+        int swapW = font.width(swapLabel) + 10;
+        int ax = right - 5 - 14 - 4 - swapW - 4 - exportW - 4 - teamW;
+        actionButton(g, ax, ry, teamW, h, teamLabel, C_TITLE, 0xFF6B5A22, mx, my, () -> {
+            teamOpen = true;
+            teamHovered = -1;
+            TeamMatchups.want();
+        }, List.of(tr("feurcalc.tip.team"), tr("feurcalc.tip.team2")));
+        actionButton(g, ax + teamW + 4, ry, exportW, h, exportLabel, C_TITLE, 0xFF6B5A22, mx, my, TeamExport::copyParty,
+                List.of(tr("feurcalc.tip.export"), tr("feurcalc.tip.export2")));
+        int sx = ax + teamW + 4 + exportW + 4;
+        actionButton(g, sx, ry, swapW, h, swapLabel, C_TEXT, 0xFF343F4D, mx, my, state::swapSides, List.of(tr("feurcalc.tip.swap")));
+        actionButton(g, sx + swapW + 4, ry, 14, h, "?", C_TEXT, 0xFF343F4D, mx, my, null, List.of(
+                tr("feurcalc.help.1"), tr("feurcalc.help.2"), tr("feurcalc.help.3"), tr("feurcalc.help.4"), tr("feurcalc.help.5"),
+                tr("feurcalc.help.6"), tr("feurcalc.help.7"), tr("feurcalc.help.8")));
+
+        if (!status.isEmpty() && x + font.width(status) + 12 < ax) {
+            int pw = font.width(status) + 10;
+            Theme.rect(g, x, ry, pw, h, 6, Theme.withAlpha(statusColor, 0x30));
+            text(status, x + 5, textY(ry, h), statusColor);
+            if (statusTip != null) {
+                tipArea(mx, my, x, ry, pw, h, statusTip);
             }
+            x += pw + 8;
+        }
+        if (!state.a.isEmpty() && !state.b.isEmpty() && ax - x > 40) {
+            String vs = Ui.ellipsize(font, monName(state.a) + " " + Names.tr("feurcalc.vs") + " " + monName(state.b), ax - x - 6);
+            text(vs, x, textY(ry, h), C_DIM);
+        }
+
+        // ---- Étage 2 : Météo [Aucune|Soleil|...]  Champ [Aucun|Électrique|...]  ........ interrupteurs
+        ry = y + 19;
+        x = x0 + 5;
+        String[] weatherLabels = new String[WEATHER_PICKS.length];
+        for (int i = 0; i < WEATHER_PICKS.length; i++) weatherLabels[i] = Names.weatherName(WEATHER_PICKS[i]);
+        String[] terrainLabels = new String[Names.TERRAINS.length];
+        for (int i = 0; i < Names.TERRAINS.length; i++) terrainLabels[i] = Names.terrainName(Names.TERRAINS[i]);
+        boolean primal = !f.weather.isEmpty() && java.util.Arrays.asList(WEATHER_PICKS).indexOf(f.weather) < 0;
+        String primalLabel = primal ? Names.weatherName(f.weather) : "";
+        String weatherWord = Names.tr("feurcalc.bar.weather");
+        String terrainWord = Names.tr("feurcalc.bar.terrain");
+        String[] switchLabels = {Names.tr("feurcalc.field.gravity"), Names.tr("feurcalc.field.trickroom"),
+                Names.tr("feurcalc.field.crit"), Names.tr("feurcalc.field.doubles")};
+        String[] switchShort = {Names.tr("feurcalc.field.gravity.short"), Names.tr("feurcalc.field.trickroom.short"),
+                Names.tr("feurcalc.field.crit.short"), Names.tr("feurcalc.field.doubles.short")};
+
+        int weatherSegW = font.width(weatherWord) + 4 + segmentsWidth(weatherLabels) + (primal ? font.width(primalLabel) + 8 : 0);
+        int terrainSegW = font.width(terrainWord) + 4 + segmentsWidth(terrainLabels);
+        int switchesW = switchesWidth(switchLabels);
+        int avail = contentW - 10;
+        // Tout en un clic si ça tient ; sinon le champ redevient une pastille qui défile, puis la météo aussi
+        boolean terrainSeg = weatherSegW + 10 + terrainSegW + 10 + switchesW <= avail;
+        String[] switches = terrainSeg || weatherSegW + 10 + 90 + 10 + switchesW <= avail ? switchLabels : switchShort;
+        switchesW = switchesWidth(switches);
+        boolean weatherSeg = terrainSeg || weatherSegW + 10 + 90 + 10 + switchesW <= avail;
+
+        if (weatherSeg) {
+            text(weatherWord, x, textY(ry, h), C_DIM);
+            x += font.width(weatherWord) + 4;
+            x = segments(g, x, ry, h, WEATHER_PICKS, weatherLabels, WEATHER_COLORS, f.weather, v -> f.weather = v, mx, my,
+                    List.of(tr("feurcalc.tip.weather")));
+            if (primal) {
+                int pw = font.width(primalLabel) + 8;
+                Theme.rect(g, x - 2, ry, pw, h, 2, 0xFF5A2318);
+                textCenter(primalLabel, x - 2 + pw / 2, textY(ry, h), 0xFFFF9A6A);
+                x += pw;
+            }
+        } else {
+            String label = Names.tr("feurcalc.field.weather", Names.weatherName(f.weather));
+            int w = font.width(label) + 10;
+            chip(g, x, ry, w, h, label, C_TEXT, !f.weather.isEmpty(), true, mx, my,
+                    () -> f.weather = cycle(Names.WEATHERS, f.weather, 1), () -> f.weather = cycle(Names.WEATHERS, f.weather, -1),
+                    List.of(tr("feurcalc.tip.weather"), tr("feurcalc.tip.cycle")));
+            x += w;
+        }
+        x += 10;
+        if (terrainSeg) {
+            text(terrainWord, x, textY(ry, h), C_DIM);
+            x += font.width(terrainWord) + 4;
+            segments(g, x, ry, h, Names.TERRAINS, terrainLabels, TERRAIN_COLORS, f.terrain, v -> f.terrain = v, mx, my,
+                    List.of(tr("feurcalc.tip.terrain")));
+        } else {
+            String label = Names.tr("feurcalc.field.terrain", Names.terrainName(f.terrain));
+            int w = font.width(label) + 10;
+            chip(g, x, ry, w, h, label, C_TEXT, !f.terrain.isEmpty(), true, mx, my,
+                    () -> f.terrain = cycle(Names.TERRAINS, f.terrain, 1), () -> f.terrain = cycle(Names.TERRAINS, f.terrain, -1),
+                    List.of(tr("feurcalc.tip.terrain"), tr("feurcalc.tip.cycle")));
+        }
+
+        int tx = right - 5 - switchesW;
+        tx = toggleSwitch(g, tx, ry, h, switches[0], f.gravity, mx, my, () -> f.gravity = !f.gravity, List.of(tr("feurcalc.tip.gravity")));
+        tx = toggleSwitch(g, tx, ry, h, switches[1], f.trickRoom, mx, my, () -> f.trickRoom = !f.trickRoom, List.of(tr("feurcalc.tip.trickroom")));
+        tx = toggleSwitch(g, tx, ry, h, switches[2], f.crit, mx, my, () -> f.crit = !f.crit, List.of(tr("feurcalc.tip.crit")));
+        toggleSwitch(g, tx, ry, h, switches[3], f.doubles, mx, my, () -> f.doubles = !f.doubles,
+                List.of(tr("feurcalc.tip.doubles"), tr("feurcalc.tip.doubles2")));
+    }
+
+    private String monName(MonState m) {
+        return m.displayName.isEmpty() && m.species != null ? m.species.getTranslatedName().getString() : m.displayName;
+    }
+
+    /** Bouton d'action du bandeau : contour coloré, fond qui s'éclaire au survol. */
+    private void actionButton(GuiGraphics g, int x, int y, int w, int h, String label, int color, int border,
+                              int mx, int my, @Nullable Runnable click, List<Component> tip) {
+        boolean hovered = hover(mx, my, x, y, w, h);
+        Theme.rect(g, x, y, w, h, 2, hovered && click != null ? C_HOVER : 0x00000000);
+        Theme.outline(g, x, y, w, h, 2, hovered ? Theme.lighten(border, 0.25F) : border);
+        textCenter(label, x + w / 2, textY(y, h), color);
+        if (click != null) {
+            hits.add(new Hit(x, y, w, h, click, null));
+        }
+        if (hovered) {
+            tooltip = tip;
         }
     }
 
-    private int barWidth(String[] labels, int padW, int gap) {
-        int total = 0;
-        for (String label : labels) {
-            total += font.width(label) + padW + gap;
+    private int segmentsWidth(String[] labels) {
+        int w = 0;
+        for (String l : labels) w += font.width(l) + 8;
+        return w;
+    }
+
+    /** Choix en un clic : toutes les valeurs côte à côte, celle en cours surlignée dans sa couleur. Renvoie la fin. */
+    private int segments(GuiGraphics g, int x, int y, int h, String[] values, String[] labels, int[] colors, String current,
+                         java.util.function.Consumer<String> set, int mx, int my, List<Component> tip) {
+        int total = segmentsWidth(labels);
+        Theme.rect(g, x, y, total, h, 2, 0xFF151B23);
+        int sx = x;
+        for (int i = 0; i < values.length; i++) {
+            int w = font.width(labels[i]) + 8;
+            boolean on = values[i].equals(current);
+            boolean hovered = hover(mx, my, sx, y, w, h);
+            if (on) {
+                Theme.rect(g, sx, y, w, h, 2, i == 0 ? 0xFF2B3440 : Theme.withAlpha(colors[i], 0x55));
+            } else if (hovered) {
+                Theme.rect(g, sx, y, w, h, 2, C_HOVER);
+            }
+            if (i > 0 && !on && !values[i - 1].equals(current)) {
+                g.fill(sx, y + 2, sx + 1, y + h - 2, 0xFF343F4D);
+            }
+            textCenter(labels[i], sx + w / 2, textY(y, h), on ? 0xFFFFFFFF : colors[i]);
+            String value = values[i];
+            hits.add(new Hit(sx, y, w, h, () -> set.accept(value), null));
+            if (hovered) {
+                tooltip = tip;
+            }
+            sx += w;
         }
-        return total;
+        Theme.outline(g, x, y, total, h, 2, 0xFF343F4D);
+        return sx;
+    }
+
+    private int switchesWidth(String[] labels) {
+        int w = 0;
+        for (String l : labels) w += 13 + 3 + font.width(l) + 8;
+        return w - 8;
+    }
+
+    /** Interrupteur : petite glissière (violette quand activée) + son nom. Renvoie où mettre le suivant. */
+    private int toggleSwitch(GuiGraphics g, int x, int y, int h, String label, boolean on, int mx, int my,
+                             Runnable flip, List<Component> tip) {
+        int w = 13 + 3 + font.width(label);
+        int ty = y + (h - 7) / 2;
+        boolean hovered = hover(mx, my, x, y, w, h);
+        Theme.rect(g, x, ty, 13, 7, 3, on ? 0xFF5B4BD6 : 0xFF2B3440);
+        g.fill(on ? x + 7 : x + 1, ty + 1, on ? x + 12 : x + 6, ty + 6, on ? 0xFFFFFFFF : 0xFF8A949E);
+        text(label, x + 16, textY(y, h), on ? 0xFFFFFFFF : hovered ? C_TEXT : C_DIM);
+        hits.add(new Hit(x, y, w, h, flip, null));
+        if (hovered) {
+            tooltip = tip;
+        }
+        return x + w + 8;
     }
 
     private static String cycle(String[] values, String current, int direction) {
