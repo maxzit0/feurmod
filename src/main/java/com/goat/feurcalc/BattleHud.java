@@ -139,15 +139,15 @@ public final class BattleHud {
         if (show) {
             int top = 3 + BUTTON_H + 2;
             int leftX = twoColumns ? s.width / 2 - 3 - w : (s.width - w) / 2;
-            String target = name(state.b);
-            String mine = Names.tr("feurcalc.hud.vs", target, state.b.hpPercent)
+            // Chaque cadre : le nom du Pokémon et ses PV, puis ses attaques (dégâts sur celui d'en face)
+            String mine = name(state.a) + " (" + state.a.hpPercent + "%)";
+            int h = drawSide(g, font, icons, texts, leftX, top, w, mine, 0xFF9AD0FF, state.a.hpPercent, state.a, true, null);
+            BattleLog.Revealed revealed = BattleLog.forMon(state.b);
+            String theirs = name(state.b) + " (" + state.b.hpPercent + "%)"
                     + (state.oppActiveCount() >= 2
                     ? "  " + Names.tr("feurcalc.hud.target", state.oppSlot() + 1, state.oppActiveCount()) : "");
-            int h = drawSide(g, font, icons, texts, leftX, top, w, mine, 0xFFFF9AA8, state.b.hpPercent, state.a, true, null);
-            BattleLog.Revealed revealed = BattleLog.forMon(state.b);
-            String theirs = Names.tr("feurcalc.hud.them", target, name(state.a), state.a.hpPercent);
             drawSide(g, font, icons, texts, twoColumns ? s.width / 2 + 3 : leftX, twoColumns ? top : top + h + 2, w,
-                    theirs, 0xFF9AD0FF, state.a.hpPercent, state.b, false, revealed);
+                    theirs, 0xFFFF9AA8, state.b.hpPercent, state.b, false, revealed);
         }
 
         g.flush();

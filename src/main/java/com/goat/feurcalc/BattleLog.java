@@ -593,8 +593,25 @@ public final class BattleLog {
         return pokemon == null ? null : REVEALED.computeIfAbsent(pokemon.getUuid(), u -> new Revealed());
     }
 
+    /**
+     * Capacités Z (et Max / Gigamax) : ce ne sont pas des attaques du set, elles ne doivent pas remplacer une des 4
+     * attaques dans le calc.
+     */
+    static boolean isZOrMaxMove(String move) {
+        return Z_MOVES.contains(move) || move.startsWith("gmax") || (move.startsWith("max") && move.length() > 6);
+    }
+
+    private static final Set<String> Z_MOVES = Set.of(
+            "breakneckblitz", "alloutpummeling", "supersonicskystrike", "aciddownpour", "tectonicrage", "continentalcrush",
+            "savagespinout", "neverendingnightmare", "corkscrewcrash", "infernooverdrive", "hydrovortex", "bloomdoom",
+            "gigavolthavoc", "shatteredpsyche", "subzeroslammer", "devastatingdrake", "blackholeeclipse", "twinkletackle",
+            "catastropika", "10000000voltthunderbolt", "stokedsparksurfer", "extremeevoboost", "pulverizingpancake",
+            "genesissupernova", "sinisterarrowraid", "maliciousmoonsault", "oceanicoperetta", "guardianofalola",
+            "soulstealing7starstrike", "clangoroussoulblaze", "splinteredstormshards", "letssnuggleforever",
+            "searingsunrazesmash", "menacingmoonrazemaelstrom", "lightthatburnsthesky");
+
     private static void move(ClientBattle battle, @Nullable Object who, String move) {
-        if (move.isEmpty() || move.equals("struggle")) {
+        if (move.isEmpty() || move.equals("struggle") || isZOrMaxMove(move)) {
             return;
         }
         if (move.equals("batonpass")) {
