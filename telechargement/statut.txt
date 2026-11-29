@@ -1,2 +1,2 @@
-Compilation réussie : Feurmod 1.0.68 (essai n°65) le 2026-11-29 01:01 UTC
-feurmod-1.0.68+cobblemon1.8.jar
+Compilation réussie : Feurmod 1.0.69 (essai n°66) le 2026-11-29 01:08 UTC
+feurmod-1.0.69+cobblemon1.8.jar
