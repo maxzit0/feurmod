@@ -119,7 +119,7 @@
   "feurcalc.help.5": "Spreads you set for an opponent are remembered per species (config/feurcalc_sets.json).",
   "feurcalc.hud.vs": "vs %s (%s%%)",
   "feurcalc.hud.button.1": "Click: open the calculator",
-  "feurcalc.hud.button.2": "Right-click: show / hide the damage summary",
+  "feurcalc.hud.button.2": "Right-click or H: show / hide the damage summary",
   "feurcalc.set": "Set",
   "feurcalc.set.usage": "Showdown Usage",
   "feurcalc.set.usage_line": "Most used: on %s%% of teams (%s times), stats from %s",
@@ -211,5 +211,7 @@
   "feurcalc.tip.export": "Makes a PokePaste of your team and copies its link",
   "feurcalc.tip.export2": "Showdown › Import/Export: paste the link (Ctrl+V)",
   "feurcalc.export.link": "PokePaste link copied",
-  "feurcalc.export.title": "%s's team"
+  "feurcalc.export.title": "%s's team",
+  "key.feurcalc.hud": "Show / hide the battle damage summary",
+  "feurcalc.hud.them": "%s → %s (%s%%)"
 }

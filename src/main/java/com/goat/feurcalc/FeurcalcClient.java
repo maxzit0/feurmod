@@ -40,12 +40,16 @@ public final class FeurcalcClient implements ClientModInitializer {
     public static final String MOD_ID = "feurcalc";
 
     @Nullable public static KeyMapping openKey;
+    /** Afficher / masquer le résumé des dégâts sur l'écran de combat (H). */
+    @Nullable public static KeyMapping hudKey;
     private static int tickCounter;
 
     @Override
     public void onInitializeClient() {
         openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.feurcalc.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.feurmod"));
+        hudKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.feurcalc.hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.feurmod"));
 
         // Le calculateur met quelques secondes à se charger : on le prépare dès le lancement, en arrière-plan
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

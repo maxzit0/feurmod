@@ -119,7 +119,7 @@
   "feurcalc.help.5": "Les spreads que tu règles pour un adversaire sont retenus par espèce (config/feurcalc_sets.json).",
   "feurcalc.hud.vs": "vs %s (%s%%)",
   "feurcalc.hud.button.1": "Clic : ouvrir le calculateur",
-  "feurcalc.hud.button.2": "Clic droit : afficher / masquer le résumé des dégâts",
+  "feurcalc.hud.button.2": "Clic droit ou H : afficher / masquer le résumé des dégâts",
   "feurcalc.set": "Set",
   "feurcalc.set.usage": "Usage Showdown",
   "feurcalc.set.usage_line": "Le plus joué : présent dans %s %% des équipes (%s fois), stats du %s",
@@ -211,5 +211,7 @@
   "feurcalc.tip.export": "Crée un PokePaste de ton équipe et copie son lien",
   "feurcalc.tip.export2": "Showdown › Import/Export : colle le lien (Ctrl+V)",
   "feurcalc.export.link": "Lien PokePaste copié",
-  "feurcalc.export.title": "Équipe de %s"
+  "feurcalc.export.title": "Équipe de %s",
+  "key.feurcalc.hud": "Afficher / masquer le résumé des dégâts en combat",
+  "feurcalc.hud.them": "%s → %s (%s%%)"
 }

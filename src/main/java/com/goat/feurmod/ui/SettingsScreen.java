@@ -67,6 +67,9 @@ public final class SettingsScreen extends Screen {
                 "À la connexion, un message dans le chat avec le lien s'il y a une nouvelle version de Feurmod", FeurmodConfig::save))));
 
         sections.add(new Section("Calculateur de dégâts", List.of(
+            toggle("Résumé des dégâts en combat", com.goat.feurcalc.BattleHud::hudVisible, com.goat.feurcalc.BattleHud::setHudVisible,
+                "Sur l'écran de combat : tes attaques à gauche, celles de l'adversaire à droite. "
+                    + "Aussi avec la touche H ou un clic droit sur le bouton Feurcalc.", () -> { }),
             toggle("Tous les Pokémon au niveau 100", () -> fm.calcLevel100, v -> fm.calcLevel100 = v,
                 "Oui : chaque Pokémon arrive au niv. 100 dans le calculateur (tu peux toujours baisser le niveau à la main). "
                     + "Non : son vrai niveau.", FeurmodConfig::save),

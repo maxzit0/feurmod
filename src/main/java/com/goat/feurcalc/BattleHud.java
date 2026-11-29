@@ -36,6 +36,7 @@ public final class BattleHud {
     private static final int BUTTON_H = 14;
     private static final int ROW = 12;
     private static final int SIDE_TILES = 146; // place prise par les cadres des Pokémon à gauche et à droite
+    private static final int COL_W = 170; // largeur d'un cadre quand les deux tiennent côte à côte
 
     private static Boolean hudVisible;
 
@@ -59,6 +60,11 @@ public final class BattleHud {
         ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scancode, modifiers) -> {
             if (FeurcalcClient.openKey != null && FeurcalcClient.openKey.matches(key, scancode)) {
                 FeurcalcClient.openScreen(Minecraft.getInstance(), s);
+                return false;
+            }
+            if (FeurcalcClient.hudKey != null && FeurcalcClient.hudKey.matches(key, scancode)) {
+                click();
+                setHudVisible(!hudVisible());
                 return false;
             }
             return true;
@@ -123,80 +129,25 @@ public final class BattleHud {
             }
         }
 
-        // Résumé
-        int w = Math.min(190, s.width - 2 * SIDE_TILES);
+        // Résumé : à gauche tes attaques contre l'adversaire, à droite ses attaques (révélées ou probables) contre toi.
+        // Pas assez de place entre les cadres des Pokémon : l'une sous l'autre.
+        int gap = s.width - 2 * SIDE_TILES;
+        boolean twoColumns = gap >= 2 * COL_W + 6;
+        int w = twoColumns ? COL_W : Math.min(190, gap);
         boolean show = !showTeam && hudVisible() && w >= 120 && state.inBattle && !state.a.isEmpty() && !state.b.isEmpty()
                 && state.side(true) != null;
         if (show) {
-            int x = (s.width - w) / 2;
-            int y = 3 + BUTTON_H + 2;
-            List<Integer> moveSlots = new ArrayList<>();
-            for (int i = 0; i < 4; i++) {
-                if (!state.a.moves[i].isEmpty()) {
-                    moveSlots.add(i);
-                }
-            }
-            JsonObject danger = bestMove(state, false);
-            int rows = 1 + moveSlots.size() + (danger != null ? 1 : 0);
-            int h = rows * ROW + 6;
-            Theme.rect(g, x, y, w, h, 3, 0xE0111720);
-            Theme.outline(g, x, y, w, h, 2, 0xFF29323E);
-
-            // En-tête : l'adversaire et ses PV
-            int ty = y + 3;
-            String target = state.b.displayName.isEmpty() ? state.b.species.getTranslatedName().getString() : state.b.displayName;
-            String header = Names.tr("feurcalc.hud.vs", target, state.b.hpPercent)
+            int top = 3 + BUTTON_H + 2;
+            int leftX = twoColumns ? s.width / 2 - 3 - w : (s.width - w) / 2;
+            String target = name(state.b);
+            String mine = Names.tr("feurcalc.hud.vs", target, state.b.hpPercent)
                     + (state.oppActiveCount() >= 2
                     ? "  " + Names.tr("feurcalc.hud.target", state.oppSlot() + 1, state.oppActiveCount()) : "");
-            final int hy = ty;
-            texts.add(gg -> gg.drawString(font, Ui.ellipsize(font, header, w - 10), x + 5, hy + 1, 0xFFFF9AA8, false));
-            Theme.bar(g, x + 5, ty + 10, w - 10, 2, state.b.hpPercent / 100F, Theme.hpColor(state.b.hpPercent), Theme.TRACK);
-            ty += ROW + 1;
-
-            for (int slot : moveSlots) {
-                final int ry = ty;
-                MoveTemplate template = Names.move(state.a.moves[slot]);
-                if (template != null) {
-                    ElementalType type = template.getElementalType();
-                    icons.add(gg -> Ui.typeIcon(gg, type, x + 5, ry + 1, 8));
-                }
-                JsonObject r = state.move(true, slot);
-                String result = resultText(r);
-                int color = resultColor(r);
-                int resultW = font.width(result);
-                // petite barre de dégâts sous la ligne (100 % = toute la largeur)
-                double max = CalcState.getDouble(r, "maxPct", 0);
-                if (max > 0) {
-                    int barW = (int) Math.round((w - 20) * Math.min(100, max) / 100.0);
-                    Theme.rect(g, x + 15, ry + 9, Math.max(2, barW), 2, 1, Theme.withAlpha(color, 0xB0));
-                }
-                String name = Ui.ellipsize(font, Names.moveName(state.a.moves[slot]), w - 22 - resultW - 6);
-                texts.add(gg -> {
-                    gg.drawString(font, name, x + 15, ry, 0xFFFFFFFF, false);
-                    gg.drawString(font, result, x + w - 5 - resultW, ry, color, false);
-                });
-                ty += ROW;
-            }
-
-            if (danger != null) {
-                final int ry = ty;
-                // l'attaque adverse la plus dangereuse, sur fond rouge
-                Theme.rect(g, x + 2, ry - 2, w - 4, ROW + 1, 2, 0x50FF3B4E);
-                String id = CalcState.getString(danger, "id");
-                MoveTemplate template = Names.move(id);
-                if (template != null) {
-                    ElementalType type = template.getElementalType();
-                    icons.add(gg -> Ui.typeIcon(gg, type, x + 5, ry, 8));
-                }
-                String result = resultText(danger);
-                int color = resultColor(danger);
-                int resultW = font.width(result);
-                String name = Ui.ellipsize(font, "▼ " + Names.moveName(id), w - 22 - resultW - 6);
-                texts.add(gg -> {
-                    gg.drawString(font, name, x + 15, ry, 0xFFFFA0A8, false);
-                    gg.drawString(font, result, x + w - 5 - resultW, ry, color, false);
-                });
-            }
+            int h = drawSide(g, font, icons, texts, leftX, top, w, mine, 0xFFFF9AA8, state.b.hpPercent, state.a, true, null);
+            BattleLog.Revealed revealed = BattleLog.forMon(state.b);
+            String theirs = Names.tr("feurcalc.hud.them", target, name(state.a), state.a.hpPercent);
+            drawSide(g, font, icons, texts, twoColumns ? s.width / 2 + 3 : leftX, twoColumns ? top : top + h + 2, w,
+                    theirs, 0xFF9AD0FF, state.a.hpPercent, state.b, false, revealed);
         }
 
         g.flush();
@@ -225,19 +176,64 @@ public final class BattleHud {
         }
     }
 
-    /** L'attaque qui fait le plus de dégâts de ce côté (pour "attention à..."). */
-    private static JsonObject bestMove(CalcState state, boolean sideA) {
-        JsonObject best = null;
-        double bestMax = 0;
+    private static String name(MonState m) {
+        return m.displayName.isEmpty() ? m.species.getTranslatedName().getString() : m.displayName;
+    }
+
+    /**
+     * Un cadre : en-tête (qui contre qui, PV de la cible) puis les 4 attaques de l'attaquant avec dégâts et KO.
+     * revealed != null : attaques de l'adversaire, en gris tant qu'elles ne sont que probables (set Smogon).
+     * Renvoie la hauteur du cadre.
+     */
+    private static int drawSide(GuiGraphics g, Font font, List<Consumer<GuiGraphics>> icons, List<Consumer<GuiGraphics>> texts,
+                                int x, int y, int w, String header, int headerColor, int targetHp,
+                                MonState attacker, boolean sideA, @org.jetbrains.annotations.Nullable BattleLog.Revealed revealed) {
+        CalcState state = CalcState.INSTANCE;
+        List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            JsonObject r = state.move(sideA, i);
-            double max = CalcState.getDouble(r, "maxPct", 0);
-            if (r != null && max > bestMax) {
-                best = r;
-                bestMax = max;
+            if (!attacker.moves[i].isEmpty()) {
+                slots.add(i);
             }
         }
-        return best;
+        int h = (1 + Math.max(1, slots.size())) * ROW + 6;
+        Theme.rect(g, x, y, w, h, 3, 0xE0111720);
+        Theme.outline(g, x, y, w, h, 2, 0xFF29323E);
+        int ty = y + 3;
+        final int hy = ty;
+        texts.add(gg -> gg.drawString(font, Ui.ellipsize(font, header, w - 10), x + 5, hy + 1, headerColor, false));
+        Theme.bar(g, x + 5, ty + 10, w - 10, 2, targetHp / 100F, Theme.hpColor(targetHp), Theme.TRACK);
+        ty += ROW + 1;
+        if (slots.isEmpty()) {
+            final int ry = ty;
+            texts.add(gg -> gg.drawString(font, "…", x + 15, ry, 0xFF8A949E, false));
+        }
+        for (int slot : slots) {
+            final int ry = ty;
+            String id = attacker.moves[slot];
+            MoveTemplate template = Names.move(id);
+            if (template != null) {
+                ElementalType type = template.getElementalType();
+                icons.add(gg -> Ui.typeIcon(gg, type, x + 5, ry + 1, 8));
+            }
+            JsonObject r = state.move(sideA, slot);
+            String result = resultText(r);
+            int color = resultColor(r);
+            int resultW = font.width(result);
+            double max = CalcState.getDouble(r, "maxPct", 0);
+            if (max > 0) {
+                int barW = (int) Math.round((w - 20) * Math.min(100, max) / 100.0);
+                Theme.rect(g, x + 15, ry + 9, Math.max(2, barW), 2, 1, Theme.withAlpha(color, 0xB0));
+            }
+            boolean probable = revealed != null && !revealed.moves.contains(Names.toId(id));
+            String name = Ui.ellipsize(font, Names.moveName(id) + (probable ? " ?" : ""), w - 22 - resultW - 6);
+            int nameColor = probable ? 0xFF9AA3AD : 0xFFFFFFFF;
+            texts.add(gg -> {
+                gg.drawString(font, name, x + 15, ry, nameColor, false);
+                gg.drawString(font, result, x + w - 5 - resultW, ry, color, false);
+            });
+            ty += ROW;
+        }
+        return h;
     }
 
     private static String resultText(JsonObject r) {
@@ -269,7 +265,7 @@ public final class BattleHud {
     // ---------------------------------------------------------------------------------------
     // Préférence : résumé affiché ou non (clic droit sur le bouton)
 
-    private static boolean hudVisible() {
+    public static boolean hudVisible() {
         if (hudVisible == null) {
             hudVisible = true;
             try {
@@ -286,7 +282,7 @@ public final class BattleHud {
         return hudVisible;
     }
 
-    private static void setHudVisible(boolean visible) {
+    public static void setHudVisible(boolean visible) {
         hudVisible = visible;
         try {
             JsonObject o = new JsonObject();
